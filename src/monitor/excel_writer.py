@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections import OrderedDict
 
 from openpyxl import Workbook
+from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
@@ -155,11 +156,20 @@ def write_products_sheet(wb: Workbook, data: MonitoringData) -> None:
                 price_font = MANUAL_REVIEW_FONT
 
             price_fmt = '#,##0"원"' if isinstance(price_display, int) else None
-            _write_cell(
+            price_cell = _write_cell(
                 ws, f"{get_column_letter(start_col)}{row}", price_display,
                 font=price_font, align=CENTER, number_format=price_fmt,
                 fill=MANUAL_REVIEW_FILL if (entry and entry.crawl_status == "manual_review") else None,
             )
+            if entry and (entry.list_price or entry.crawled_at):
+                comment_lines = []
+                if entry.list_price:
+                    comment_lines.append(f"정가: {entry.list_price}")
+                if entry.crawled_at:
+                    comment_lines.append(f"크롤링 확인: {entry.crawled_at}")
+                if entry.crawl_status == "manual_review":
+                    comment_lines.append("⚠ 셀렉터로 일부 항목을 못 찾음 - 스크린샷/원본 페이지 확인 필요")
+                price_cell.comment = Comment("\n".join(comment_lines), "monitor-crawler")
             _write_cell(ws, f"{get_column_letter(start_col + 1)}{row}", composition)
             _write_cell(ws, f"{get_column_letter(start_col + 2)}{row}", benefit)
             _write_cell(ws, f"{get_column_letter(start_col + 3)}{row}", note)

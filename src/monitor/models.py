@@ -41,8 +41,10 @@ class ProductEntry:
     """One company's row within a product category block."""
     category_id: str
     company_id: str
-    price: Optional[str] = None          # raw crawled text, e.g. "529,000원"
-    price_value: Optional[int] = None    # normalized integer, e.g. 529000
+    price: Optional[str] = None          # final selling price text, e.g. "579,000원"
+    price_value: Optional[int] = None    # normalized integer, e.g. 579000
+    list_price: Optional[str] = None     # 정가 (struck-through list price), for reference
+    list_price_value: Optional[int] = None
     composition: Optional[str] = None    # 구성
     benefit: Optional[str] = None        # 혜택
     duration_or_note: Optional[str] = None  # 수강 기간 / 특이사항

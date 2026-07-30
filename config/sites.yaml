@@ -11,9 +11,21 @@
 # 들어있는 CSS 선택자를 확인해 아래 값을 교체하세요.
 #
 # 힌트:
-#  - price: 대부분 페이지 상단 "정가/할인가" 영역
+#  - price_container: 페이지 상단 "정가 / 30% / 특별할인가" 3단 가격 카드
+#    전체를 감싸는 블록. 크롤러가 이 블록의 텍스트에서 "정가"/"특별할인가"
+#    라는 한글 키워드 옆의 숫자를 정규식으로 뽑아냅니다 - 클래스명이 바뀌어도
+#    이 키워드만 그대로면 동작하므로, CSS 클래스 하나하나를 다 맞출 필요는
+#    없고 카드를 감싸는 넉넉한 블록 하나만 잡아주면 됩니다.
+#    (레거시: price_container 대신 정확한 최종가 셀렉터 하나만 아는 경우
+#    `price` 키만 써도 되고, 이때는 그 셀렉터 텍스트를 그대로 최종가로 씁니다.)
+#  - tab_selector: "기본연장반"/"평생연장반"처럼 같은 URL 안에서 CTA 탭을
+#    눌러야 해당 플랜의 가격/구성/혜택이 나오는 경우 클릭할 요소.
+#    `"text=평생연장반"` 처럼 보이는 한글 라벨 그대로 써도 Playwright가
+#    text= 엔진으로 찾아 클릭합니다 (정확한 class/id를 몰라도 됨).
 #  - composition, benefit: 사용자가 말한 대로 보통 상세페이지 "최하단"에
 #    위치하므로 scroll_to_bottom: true 로 지연 로딩을 트리거한 뒤 읽습니다.
+#    탭 클릭 -> 스크롤 순서로 진행되므로 탭을 먼저 선택한 다음 하단으로
+#    내려갑니다.
 #  - 상세 정보가 이미지 배너(구성표를 이미지로 삽입)인 경우 CSS 셀렉터로는
 #    텍스트를 못 읽습니다. 이 경우 screenshot 캡처 후 사람이 확인하거나
 #    OCR을 추가해야 합니다 (README "자동화가 어려운 영역" 참고).
@@ -48,15 +60,20 @@ product_categories:
     note_column_label: "특이사항"
 
 # 크롤링 대상 상품 페이지. 각 항목이 "주요 상품과 페이지" 시트의 한 셀 블록이 됨.
+#
+# 해커스는 장학금지원반만 단독 URL이고, 기본연장반/평생연장반(=기본패키지/
+# 평생수강반 카테고리)은 같은 URL(evt=20210623) 안에서 탭을 눌러 전환하는
+# 구조입니다(스크린샷 확인). 두 카테고리 모두 같은 url + 다른 tab_selector로
+# 등록합니다.
 products:
   - category: scholarship
     company: hackers
     url: "https://sabok.edu2080.co.kr/?evt=20210702"
     selectors:
-      wait_for: ".price-area"          # 자리표시자 - 실제 값으로 교체
-      price: ".price-area .sale-price"  # 자리표시자
-      composition: "#courseCompose"     # 자리표시자, 보통 페이지 최하단
-      benefit: "#courseBenefit"         # 자리표시자, 보통 페이지 최하단
+      wait_for: "text=정가"              # 자리표시자 - 실제 값으로 교체 가능
+      price_container: ".price-area"     # 자리표시자 - "정가/특별할인가" 카드를 감싸는 블록
+      composition: "#courseCompose"      # 자리표시자, 보통 페이지 최하단
+      benefit: "#courseBenefit"          # 자리표시자, 보통 페이지 최하단
       scroll_to_bottom: true
 
   - category: scholarship
@@ -64,7 +81,7 @@ products:
     url: "https://well.eduwill.net/Common/Product/goods/auto/index.asp?masterSeq=MzI5NDM"
     selectors:
       wait_for: ".goods-price"
-      price: ".goods-price .num"
+      price_container: ".goods-price"
       composition: ".detail-bottom .compose-list"
       benefit: ".detail-bottom .benefit-list"
       scroll_to_bottom: true
@@ -73,8 +90,9 @@ products:
     company: hackers
     url: "https://sabok.edu2080.co.kr/?evt=20210623"
     selectors:
-      wait_for: ".price-area"
-      price: ".price-area .sale-price"
+      wait_for: "text=정가"
+      tab_selector: "text=평생연장반"     # 탭 클릭 후에 가격/구성/혜택을 읽음
+      price_container: ".price-area"
       composition: "#courseCompose"
       benefit: "#courseBenefit"
       scroll_to_bottom: true
@@ -84,15 +102,21 @@ products:
     url: "https://well.eduwill.net/Common/Product/goods/auto/index.asp?masterSeq=MzI4Mg=="
     selectors:
       wait_for: ".goods-price"
-      price: ".goods-price .num"
+      price_container: ".goods-price"
       composition: ".detail-bottom .compose-list"
       benefit: ".detail-bottom .benefit-list"
       scroll_to_bottom: true
 
   - category: basic
     company: hackers
-    url: ""   # 자사 기본패키지 URL 채워넣기
-    selectors: {}
+    url: "https://sabok.edu2080.co.kr/?evt=20210623"
+    selectors:
+      wait_for: "text=정가"
+      tab_selector: "text=기본연장반"     # 탭 클릭 후에 가격/구성/혜택을 읽음
+      price_container: ".price-area"
+      composition: "#courseCompose"
+      benefit: "#courseBenefit"
+      scroll_to_bottom: true
 
 # 이벤트 페이지 링크 모음 (URL 시트)
 event_urls:
