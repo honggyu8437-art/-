@@ -1,0 +1,140 @@
+# =============================================================================
+# 크롤러 사이트 설정
+# =============================================================================
+# companies / product_categories / event_urls / variety 값은 업로드된 원본
+# 파일의 실제 내용을 그대로 옮긴 것입니다. products.*.selectors 값만 자리
+# 표시자입니다.
+#
+# 이 세션은 외부 사이트(에듀윌/해커스 등)로 나가는 네트워크가 막혀 있어
+# 실제 셀렉터를 여기서 확인해 채워 넣을 수 없었습니다. 실제 운영 전에
+# 브라우저 개발자도구(F12 -> Elements)로 각 페이지에서 가격/구성/혜택이
+# 들어있는 CSS 선택자를 확인해 아래 값을 교체하세요.
+#
+# 힌트:
+#  - price: 대부분 페이지 상단 "정가/할인가" 영역
+#  - composition, benefit: 사용자가 말한 대로 보통 상세페이지 "최하단"에
+#    위치하므로 scroll_to_bottom: true 로 지연 로딩을 트리거한 뒤 읽습니다.
+#  - 상세 정보가 이미지 배너(구성표를 이미지로 삽입)인 경우 CSS 셀렉터로는
+#    텍스트를 못 읽습니다. 이 경우 screenshot 캡처 후 사람이 확인하거나
+#    OCR을 추가해야 합니다 (README "자동화가 어려운 영역" 참고).
+# =============================================================================
+
+crawler:
+  headless: true
+  timeout_ms: 30000
+  scroll_pause_ms: 400
+  scroll_steps: 12          # 최하단까지 나눠서 스크롤 (지연로딩 트리거용)
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+  screenshot_dir: "output/screenshots"
+
+companies:
+  - id: hackers
+    name: "해커스 사회복지사(자사)"
+    is_own: true
+  - id: eduwill
+    name: "에듀윌 사회복지사"
+    is_own: false
+
+# 상품과 페이지 시트의 카테고리(블록) 정의. order 순서대로 좌->우 배치됨.
+product_categories:
+  - id: scholarship
+    label: "장학금 지원반"
+    note_column_label: "수강 기간"
+  - id: lifetime
+    label: "평생수강반"
+    note_column_label: "수강 기간"
+  - id: basic
+    label: "기본패키지"
+    note_column_label: "특이사항"
+
+# 크롤링 대상 상품 페이지. 각 항목이 "주요 상품과 페이지" 시트의 한 셀 블록이 됨.
+products:
+  - category: scholarship
+    company: hackers
+    url: "https://sabok.edu2080.co.kr/?evt=20210702"
+    selectors:
+      wait_for: ".price-area"          # 자리표시자 - 실제 값으로 교체
+      price: ".price-area .sale-price"  # 자리표시자
+      composition: "#courseCompose"     # 자리표시자, 보통 페이지 최하단
+      benefit: "#courseBenefit"         # 자리표시자, 보통 페이지 최하단
+      scroll_to_bottom: true
+
+  - category: scholarship
+    company: eduwill
+    url: "https://well.eduwill.net/Common/Product/goods/auto/index.asp?masterSeq=MzI5NDM"
+    selectors:
+      wait_for: ".goods-price"
+      price: ".goods-price .num"
+      composition: ".detail-bottom .compose-list"
+      benefit: ".detail-bottom .benefit-list"
+      scroll_to_bottom: true
+
+  - category: lifetime
+    company: hackers
+    url: "https://sabok.edu2080.co.kr/?evt=20210623"
+    selectors:
+      wait_for: ".price-area"
+      price: ".price-area .sale-price"
+      composition: "#courseCompose"
+      benefit: "#courseBenefit"
+      scroll_to_bottom: true
+
+  - category: lifetime
+    company: eduwill
+    url: "https://well.eduwill.net/Common/Product/goods/auto/index.asp?masterSeq=MzI4Mg=="
+    selectors:
+      wait_for: ".goods-price"
+      price: ".goods-price .num"
+      composition: ".detail-bottom .compose-list"
+      benefit: ".detail-bottom .benefit-list"
+      scroll_to_bottom: true
+
+  - category: basic
+    company: hackers
+    url: ""   # 자사 기본패키지 URL 채워넣기
+    selectors: {}
+
+# 이벤트 페이지 링크 모음 (URL 시트)
+event_urls:
+  - company: hackers
+    label: "장학금지원반"
+    url: "https://sabok.edu2080.co.kr/?evt=20210702"
+  - company: hackers
+    label: "연장반(기본/평생)"
+    url: "https://sabok.edu2080.co.kr/?evt=20210623"
+  - company: eduwill
+    label: "장학금드림패스"
+    url: "https://well.eduwill.net/Common/Product/goods/auto/index.asp?masterSeq=MzI5NDM"
+  - company: eduwill
+    label: "평생수강합격패스"
+    url: "https://well.eduwill.net/Common/Product/goods/auto/index.asp?masterSeq=MzI4Mg=="
+  - company: eduwill
+    label: "입문 특강"
+    url: "https://event.eduwill.net/Event/2025/S/NewEntryPromotion"
+  - company: eduwill
+    label: "입문 특강 (전과목)"
+    url: "https://event.eduwill.net/Lecture/S/IntroLecture"
+
+# 버라이어티(쿠폰별 할인가) 시트 - 자사 상품 기준가 + 할인율 규칙
+variety:
+  plans:
+    - name: "기본연장반"
+      base_price: 479000
+      welcome_price: 449000
+    - name: "합격연장반"
+      base_price: 679000
+      welcome_price: 649000
+    - name: "장학금지원반"
+      base_price: 529000
+      welcome_price: 499000
+  discount_rules:
+    - label: "타사환승"
+      rate: 0.90
+    - label: "재도전"
+      rate: 0.95
+    - label: "직장인"
+      rate: 0.95
+    - label: "4년제 졸업 예정자"
+      rate: 0.95
+    - label: "위더스/해원격 제휴"
+      rate: 0.90
